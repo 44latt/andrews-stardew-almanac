@@ -1,0 +1,10 @@
+{
+  "name": "andrews-stardew-almanac",
+  "version": "3.0.0",
+  "private": true,
+  "scripts": {
+    "generate:reference": "node scripts/generate-reference-data.js",
+    "validate": "node scripts/validate-data.js",
+    "build": "node scripts/build.js"
+  }
+}

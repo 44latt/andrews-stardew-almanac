@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Andrew's Stardew Almanac — a polished Stardew Valley 1.6 planner, tracker, calendar, and field guide.">
+  <meta name="theme-color" content="#09080b">
+  <meta name="application-name" content="Andrew's Stardew Almanac">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Andrew's Stardew Almanac">
+  <meta property="og:description" content="A polished Stardew Valley 1.6.15 planner, tracker, calendar, and field guide.">
+  <meta property="og:image" content="brand/social-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Andrew's Stardew Almanac">
+  <meta name="twitter:description" content="A polished Stardew Valley 1.6.15 planner, tracker, calendar, and field guide.">
+  <meta name="twitter:image" content="brand/social-card.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Andrew's Stardew Almanac</title>
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="brand/logo-mark-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="brand/brand-tokens.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#home" id="skipIntro">Skip introduction</a>
+
+  <section class="landing-page" id="landingPage" aria-label="Andrew's Stardew Almanac introduction">
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="landing-hero">
+      <img class="landing-brand-mark" src="brand/logo-mark-dark.svg" alt="">
+      <p class="landing-eyebrow">FIELD GUIDE // YEAR 01</p>
+      <h1>ANDREW'S<br><span>STARDEW ALMANAC</span></h1>
+      <p class="landing-subtitle">A quiet companion for life in the valley.</p>
+      <div class="scroll-cue" aria-hidden="true"><span></span>SCROLL TO OPEN</div>
+    </div>
+    <div class="landing-gate" id="landingGate">
+      <div class="landing-gate-content">
+        <p>THE VALLEY IS WAITING</p>
+        <button class="enter-button" id="enterAlmanac" type="button">Enter the Almanac</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="app-frame" id="appFrame" hidden>
+    <div class="app-header">
+      <header class="site-header">
+        <div class="brand-wrap">
+          <img class="brand-mark" src="brand/logo-mark-dark.svg" alt="" aria-hidden="true">
+          <div>
+            <p class="eyebrow">ALMANAC // STARDEW 1.6</p>
+            <h1>ANDREW'S <span>STARDEW ALMANAC</span></h1>
+          </div>
+        </div>
+        <div class="header-tools" aria-label="Current day controls">
+          <label><span>Season</span><select id="seasonSelect"><option>Spring</option><option>Summer</option><option>Fall</option><option>Winter</option></select></label>
+          <label><span>Day</span><select id="daySelect"></select></label>
+          <label><span>Weather</span><select id="weatherSelect"><option value="Any">Any</option><option value="Sun">Sunny</option><option value="Rain">Rainy</option></select></label>
+          <button class="outline-button compact" id="resetProgress" type="button">Reset</button>
+        </div>
+      </header>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <div class="top-nav-inner">
+          <button class="nav-link active" data-view="home" type="button"><span>01</span> Home</button>
+          <button class="nav-link" data-view="calendar" type="button"><span>02</span> Calendar</button>
+          <button class="nav-link" data-view="villagers" type="button"><span>03</span> Villagers</button>
+          <button class="nav-link" data-view="fish" type="button"><span>04</span> Fish tracker</button>
+          <button class="nav-link" data-view="bundles" type="button"><span>05</span> Bundles</button>
+          <button class="nav-link" data-view="crops" type="button"><span>06</span> Crop planner</button>
+          <button class="nav-link" data-view="collections" type="button"><span>07</span> Collections</button>
+        </div>
+      </nav>
+    </div>
+
+    <main class="main-content" id="mainContent" tabindex="-1">
+      <section class="view active" id="home" aria-labelledby="homeTitle">
+        <div class="hero panel">
+          <div>
+            <p class="kicker">WELCOME BACK, FARMER</p>
+            <h2 id="homeTitle"><span id="heroDate">Spring 1</span></h2>
+            <p class="hero-copy">A seasonal field guide for crops, relationships, bundles, fishing, and every day in the valley.</p>
+          </div>
+          <div class="pixel-art" aria-hidden="true"><div class="sun"></div><div class="hill hill-a"></div><div class="hill hill-b"></div><div class="farmhouse"></div></div>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="panel day-panel">
+            <div class="panel-heading"><p>DAY BRIEF</p><span id="weatherBadge">ANY WEATHER</span></div>
+            <div id="dayBrief" class="brief-list"></div>
+          </article>
+          <article class="panel stat-panel">
+            <div class="panel-heading"><p>PROGRESS</p><span>TRACKED</span></div>
+            <div class="progress-ring" id="progressRing"><strong>0%</strong></div>
+            <p class="muted centered" id="progressText">No tracked items completed yet.</p>
+          </article>
+          <article class="panel quick-panel">
+            <div class="panel-heading"><p>QUICK ACCESS</p><span>TOOLS</span></div>
+            <div class="quick-grid">
+              <button data-jump="calendar" type="button">Open calendar</button><button data-jump="villagers" type="button">Find gifts</button>
+              <button data-jump="fish" type="button">Check fish</button><button data-jump="bundles" type="button">Track bundles</button>
+            </div>
+          </article>
+        </div>
+
+        <section class="panel priority-panel" aria-labelledby="priorityTitle">
+          <div class="panel-heading"><div><p class="kicker">STILL NEEDED TODAY</p><h3 id="priorityTitle">Your next useful stops</h3></div><span id="priorityCount">0 ITEMS</span></div>
+          <div class="priority-grid" id="todayPriorities" aria-live="polite"></div>
+        </section>
+
+        <section class="panel backup-panel" aria-labelledby="backupTitle">
+          <div class="backup-copy"><p class="kicker">SAVE TOOLS</p><h3 id="backupTitle">Keep your progress safe</h3><p class="muted">Progress saves automatically on this device. Backups move it elsewhere; Stardew save import can fill confirmed progress without uploading your file.</p><div class="storage-status" id="storageStatus" aria-live="polite"></div></div>
+          <div class="backup-actions"><button class="outline-button" id="exportProgress" type="button">Export backup</button><button class="outline-button" id="importProgress" type="button">Import backup</button><button class="outline-button" id="importStardewSave" type="button">Read Stardew save</button><button class="outline-button" id="protectStorage" type="button">Protect local save</button><button class="primary-button" id="installApp" type="button" hidden>Install offline app</button><input id="importFile" type="file" accept="application/json,.json" hidden><input id="stardewSaveFile" type="file" accept="text/xml,.xml" hidden></div>
+        </section>
+
+        <section class="panel data-panel" aria-labelledby="dataTitle">
+          <div><p class="kicker">DATA BASELINE</p><h3 id="dataTitle">Stardew Valley 1.6.15</h3><p class="muted" id="dataBaseline">Reference coverage and validation status.</p></div>
+          <div class="data-metrics" id="dataMetrics"></div>
+          <div class="source-links" id="sourceLinks" aria-label="Data sources"></div>
+        </section>
+      </section>
+
+      <section class="view" id="calendar" aria-labelledby="calendarTitle">
+        <div class="section-head"><div><p class="kicker">SEASONAL PLANNER</p><h2 id="calendarTitle">Calendar</h2></div><div class="filter-row"><label><span class="field-label">Season</span><select id="calendarSeason"><option>Spring</option><option>Summer</option><option>Fall</option><option>Winter</option></select></label><label><span class="field-label">Show</span><select id="calendarFilter"><option value="all">All entries</option><option value="birthday">Birthdays</option><option value="festival">Festivals & events</option><option value="fish">Fish notes</option></select></label></div></div>
+        <p class="data-note">Fixed birthdays and public events are shown here. Bookseller visits and Green Rain vary by save, so use the dates marked in your in-game calendar.</p>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="panel detail-panel" id="calendarDetail" aria-live="polite"><p class="muted">Select a day to view its details.</p></div>
+      </section>
+
+      <section class="view" id="villagers" aria-labelledby="villagersTitle">
+        <div class="section-head"><div><p class="kicker">SOCIAL DATABASE</p><h2 id="villagersTitle">Villager gift guide</h2><p class="result-count" id="villagerCount" aria-live="polite"></p></div><label class="search-label"><span class="field-label">Search characters and gifts</span><input id="villagerSearch" class="search" type="search" placeholder="Search villager or gift…"></label></div>
+        <div class="chip-row" aria-label="Villager filters"><button class="chip active" data-vfilter="all" type="button">All characters</button><button class="chip" data-vfilter="marriage" type="button">Marriage candidates</button><button class="chip" data-vfilter="townspeople" type="button">Townspeople</button><button class="chip" data-vfilter="easy" type="button">Easy gifts</button><button class="chip" data-vfilter="nongiftable" type="button">Non-giftable NPCs</button></div>
+        <p class="data-note">Loved gifts are complete. “Useful likes” are exact, easy-to-reference examples rather than every universally liked item.</p>
+        <div class="card-grid" id="villagerGrid"></div>
+      </section>
+
+      <section class="view" id="fish" aria-labelledby="fishTitle">
+        <div class="section-head"><div><p class="kicker">WATERWAY DATABASE</p><h2 id="fishTitle">Fish tracker</h2><p class="result-count" id="fishCount" aria-live="polite"></p></div><label class="search-label"><span class="field-label">Search fish and locations</span><input id="fishSearch" class="search" type="search" placeholder="Search fish or location…"></label></div>
+        <div class="filter-row stacked-mobile"><label><span class="field-label">Season</span><select id="fishSeason"><option value="all">All seasons</option><option>Spring</option><option>Summer</option><option>Fall</option><option>Winter</option></select></label><label><span class="field-label">Weather</span><select id="fishWeather"><option value="all">Any weather</option><option value="Rain">Rainy day</option><option value="Sun">Sunny day</option></select></label><label><span class="field-label">Waterway</span><select id="fishRegion"><option value="all">All locations</option><option>Mainland</option><option>Ginger Island</option><option>Special</option><option>Crab Pot</option><option>Event</option></select></label><label class="toggle"><input type="checkbox" id="magicBait"><span aria-hidden="true"></span>Magic Bait</label><label class="toggle"><input type="checkbox" id="uncaughtOnly"><span aria-hidden="true"></span>Uncaught only</label></div>
+        <p class="data-note">Ginger Island season exceptions are modeled separately. Magic Bait ignores season, time, and weather at locations you can currently access; event-only locations remain season-locked.</p>
+        <div class="table-wrap panel"><table><thead><tr><th scope="col">Done</th><th scope="col">Fish</th><th scope="col">Season</th><th scope="col">Time</th><th scope="col">Weather</th><th scope="col">Location</th></tr></thead><tbody id="fishTable"></tbody></table></div>
+      </section>
+
+      <section class="view" id="bundles" aria-labelledby="bundlesTitle">
+        <div class="section-head"><div><p class="kicker">COMMUNITY CENTER</p><h2 id="bundlesTitle">Bundle tracker</h2><p class="result-count" id="bundleCount" aria-live="polite"></p></div><div class="filter-row"><label><span class="field-label">Layout</span><select id="bundleMode"><option value="standard">Standard bundles</option><option value="remixed">Remixed bundle pool</option></select></label><label><span class="field-label">Room</span><select id="bundleRoom"><option value="all">All rooms</option><option>Crafts Room</option><option>Pantry</option><option>Fish Tank</option><option>Boiler Room</option><option>Bulletin Board</option><option>Vault</option><option>Abandoned JojaMart</option></select></label><label><span class="field-label">Status</span><select id="bundleFilter"><option value="all">All bundles</option><option value="incomplete">Incomplete only</option><option value="complete">Complete only</option></select></label><button class="outline-button compact" id="openRemixWizard" type="button">Set up remixed save</button></div></div>
+        <p class="data-note" id="bundleModeNote">Tracks the standard Community Center layout.</p>
+        <div id="bundleGrid" class="bundle-grid"></div>
+      </section>
+
+      <section class="view" id="crops" aria-labelledby="cropsTitle">
+        <div class="section-head"><div><p class="kicker">FIELD CALCULATOR</p><h2 id="cropsTitle">Crop planner</h2><p class="result-count">Season access, growth boosts, multi-season planting, seed limits, and artisan processing are modeled.</p></div></div>
+        <div class="planner-grid">
+          <form class="panel planner-form" id="cropForm">
+            <label>Growing area<select id="cropArea"><option value="Outdoors">Outdoor farm</option><option value="Greenhouse">Greenhouse</option><option value="Ginger Island">Ginger Island</option></select></label>
+            <label>Current season<select id="cropSeason"><option>Spring</option><option>Summer</option><option>Fall</option><option>Winter</option></select></label>
+            <label>Game year<select id="cropYear"><option value="1">Year 1</option><option value="2">Year 2 or later</option></select></label>
+            <label>Current day<input id="cropDay" type="number" min="1" max="28" value="1"></label>
+            <label>Planning horizon<select id="cropHorizon"><option value="28">28 days</option><option value="56">56 days</option><option value="112">112 days</option></select><small>Used for the Greenhouse and Ginger Island. Outdoor crops stop when their valid seasons end.</small></label>
+            <label>Seed budget<input id="cropGold" type="number" min="0" value="5000"><small>The planner will not spend more than this amount across repeated plantings.</small></label>
+            <label>Farm tiles<input id="cropTiles" type="number" min="1" value="40"></label>
+            <label>Growth fertilizer<select id="cropFertilizer"><option value="0">None</option><option value="0.10">Speed-Gro (10%)</option><option value="0.25">Deluxe Speed-Gro (25%)</option><option value="0.33">Hyper Speed-Gro (33%)</option></select><small>Growth boosts affect the first harvest, not regrowth intervals.</small></label>
+            <label>Expected sale quality<select id="cropQuality"><option value="1">Normal quality</option><option value="1.25">Silver quality</option><option value="1.5">Gold quality</option><option value="2">Iridium quality</option></select><small>Use this to model the quality you expect from fertilizer and Farming level.</small></label>
+            <label class="toggle"><input type="checkbox" id="tiller"><span aria-hidden="true"></span>Tiller profession (+10%)</label>
+            <label class="toggle"><input type="checkbox" id="agriculturist"><span aria-hidden="true"></span>Agriculturist growth (+10%)</label>
+            <label class="toggle"><input type="checkbox" id="paddyIrrigation"><span aria-hidden="true"></span>Paddy crop near water</label>
+            <label>Sale plan<select id="cropProcessing"><option value="raw">Sell raw crops</option><option value="best">Use the better basic Keg/Jar product</option><option value="keg">Keg where possible</option><option value="jar">Preserves Jar where possible</option></select></label>
+            <label class="toggle"><input type="checkbox" id="artisan"><span aria-hidden="true"></span>Artisan profession (+40% processed value)</label>
+            <button class="primary-button" type="submit">Calculate options</button>
+          </form>
+          <div class="panel crop-results" id="cropResults" aria-live="polite"><p class="muted">Enter your farm details to compare every crop available that season.</p></div>
+        </div>
+      </section>
+
+      <section class="view" id="collections" aria-labelledby="collectionsTitle">
+        <div class="section-head"><div><p class="kicker">MASTER CHECKLIST</p><h2 id="collectionsTitle">Collections</h2><p class="result-count" id="collectionCount" aria-live="polite"></p></div><label class="search-label"><span class="field-label">Search this collection</span><input id="collectionSearch" class="search" type="search" placeholder="Search this collection…"></label></div>
+        <div class="collection-tabs" aria-label="Collection categories"><button class="chip active" data-collection="shipped" type="button">Items shipped</button><button class="chip" data-collection="collectionFish" type="button">Fish</button><button class="chip" data-collection="artifacts" type="button">Artifacts</button><button class="chip" data-collection="minerals" type="button">Minerals</button><button class="chip" data-collection="cooking" type="button">Cooking</button><button class="chip" data-collection="achievements" type="button">Achievements</button><button class="chip" data-collection="letters" type="button">Letters</button><button class="chip" data-collection="secretNotes" type="button">Secret Notes</button><button class="chip" data-collection="journalScraps" type="button">Journal Scraps</button><button class="chip" data-collection="stardrops" type="button">Stardrops</button></div>
+        <p class="data-note" id="collectionRule"></p>
+        <div class="panel collection-grid" id="collectionGrid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-brand">
+        <img src="brand/logo-mark-dark.svg" alt="" aria-hidden="true">
+        <div><strong>Andrew's Stardew Almanac</strong><span>A quiet companion for life in the valley.</span></div>
+      </div>
+      <div class="footer-copy">
+        <p>Game reference: Stardew Valley 1.6.15 · Data reviewed July 2026</p>
+        <p>Game data checked against the <a href="https://stardewvalleywiki.com/" target="_blank" rel="noreferrer">Stardew Valley Wiki</a>. Stardew Valley and its characters belong to ConcernedApe. This independent fan project is not affiliated with or endorsed by ConcernedApe.</p>
+      </div>
+    </footer>
+  </div>
+
+  <dialog class="almanac-dialog" id="saveImportDialog" aria-labelledby="saveImportTitle">
+    <form method="dialog"><div class="dialog-head"><div><p class="kicker">PRIVATE SAVE IMPORT</p><h2 id="saveImportTitle">Review detected progress</h2></div><button class="dialog-close" value="cancel" aria-label="Close save import">×</button></div><p class="muted">Your Stardew save is read only in this browser and is never uploaded. Existing manual progress is preserved.</p><div id="saveImportSummary" class="import-summary" aria-live="polite"></div><div class="dialog-actions"><button class="outline-button" value="cancel">Cancel</button><button class="primary-button" id="applySaveImport" value="default">Apply confirmed progress</button></div></form>
+  </dialog>
+
+  <dialog class="almanac-dialog wide-dialog" id="remixWizard" aria-labelledby="remixWizardTitle">
+    <form method="dialog"><div class="dialog-head"><div><p class="kicker">REMIXED BUNDLE SETUP</p><h2 id="remixWizardTitle">Match your save</h2></div><button class="dialog-close" value="cancel" aria-label="Close remixed bundle setup">×</button></div><p class="muted">Select the bundle cards visible in your Community Center. Room targets help catch accidental over-selection.</p><div id="remixWizardRooms" class="wizard-rooms"></div><div class="dialog-actions"><button class="outline-button" value="cancel">Cancel</button><button class="primary-button" id="saveRemixSetup" value="default">Save bundle setup</button></div></form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+  <script src="reference-data.js"></script>
+  <script src="data-enhancements.js"></script>
+  <script src="save-import.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>

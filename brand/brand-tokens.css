@@ -1,0 +1,18 @@
+:root {
+  --asa-soil: #09080B;
+  --asa-night: #121015;
+  --asa-panel: #171219;
+  --asa-burgundy: #9F2934;
+  --asa-red: #D14A55;
+  --asa-cream: #F1E7D5;
+  --asa-muted: #AAA0A2;
+  --asa-line: #3B323C;
+  --asa-moss: #83A96B;
+  --asa-gold: #D6A85E;
+  --asa-blue: #6E9DB4;
+  --asa-plum: #9B7DB1;
+  --asa-ridge: #5A3B54;
+  --asa-font-display: "Press Start 2P", monospace;
+  --asa-font-body: "IBM Plex Mono", monospace;
+  --asa-pixel-unit: 8px;
+}

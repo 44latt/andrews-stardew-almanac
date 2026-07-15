@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc" shape-rendering="crispEdges">
+  <title id="title">Andrew&#x27;s Stardew Almanac pixel landscape mark</title>
+  <desc id="desc">An original pixel-art emblem showing a farmhouse between two hills beneath a rising sun.</desc>
+  
+  <g>
+    <defs><linearGradient id="sun-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6A85E" stop-opacity=".34"/><stop offset=".62" stop-color="#D6A85E" stop-opacity=".12"/><stop offset="1" stop-color="#D6A85E" stop-opacity="0"/></linearGradient></defs><path fill="url(#sun-beam)" d="M176 72h40l40 120H80z"/>
+    <path fill="#D6A85E" d="M184 20h24v6h-24zM184 78h24v6h-24zM160 40h6v24h-6zM226 40h6v24h-6zM176 32h40v40h-40z"/>
+    <path fill="#83A96B" d="M0 208V176h16v-32h16v-32h16V96h16v16h16v16h16v32h16v48z"/>
+    <path fill="#5A3B54" d="M112 208v-32h16v-32h16v-16h16v-16h16v16h16v16h16v16h16v16h32v32z"/>
+    <path fill="#9F2934" d="M80 112h96v16H80zM96 96h64v16H96zM112 80h32v16h-32z"/>
+    <path fill="#D14A55" d="M88 128h80v64H88z"/>
+    <path fill="#F1E7D5" d="M99 143h19v19H99zM103 151h11v2h-11z"/>
+    <path fill="#09080B" d="M132 149h22v43h-22z"/>
+    <path fill="#F1E7D5" d="M148 168h3v3h-3z"/>
+  </g>
+  
+</svg>
