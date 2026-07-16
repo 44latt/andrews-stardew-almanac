@@ -27,7 +27,7 @@ For installable offline use, serve it over HTTPS or from `localhost`. Browser se
 
 ## Progress saving
 
-Selected dates and tracked progress are saved in the current browser. They remain available after closing and reopening the site unless that browser's stored site data is cleared. Use **Export backup** on Home to keep a portable copy or move progress to another device.
+Publishing the site does not create accounts or cloud synchronization. Selected dates and tracked progress are saved only in the current browser. They remain available after closing and reopening the site unless that browser's stored site data is cleared. Use **Export backup** on Home to keep a portable copy or move progress to another device.
 
 The **Read Stardew save** feature parses the selected XML file entirely in the browser. It does not upload or retain the source file. Import is intentionally conservative: unknown or modded IDs are ignored, existing manual progress is preserved, and completed Community Center rooms are recorded without guessing which optional items were donated.
 
