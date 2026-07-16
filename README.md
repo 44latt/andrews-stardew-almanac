@@ -48,4 +48,4 @@ The validation pass checks fixed collection counts, duplicate entries, bundle re
 
 ## Brand assets
 
-The complete visual identity package is stored in `brand/`. It includes the brand guide PDF, scalable logo variants, PNG previews, favicon, design tokens, fonts, and license files.
+The complete Version 2.1 visual identity package is stored in `brand/`. It includes the updated 11-page brand guide, the detailed illustrated farmhouse identity, optimized app-icon crops, scalable legacy files, the social card, design tokens, local fonts, and license files.
