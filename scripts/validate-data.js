@@ -54,6 +54,7 @@ const html=fs.readFileSync('index.html','utf8');
 const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(match=>match[1]);
 const idDuplicates=ids.filter((id,index)=>ids.indexOf(id)!==index);
 assert(!idDuplicates.length,`HTML contains duplicate IDs: ${[...new Set(idDuplicates)].join(', ')}`);
+['profileSelect','openGlobalSearch','openSettings','pinnedGoals','globalSearchDialog','globalSearchInput','globalSearchResults','settingsDialog','resetProgress','updateNotice','refreshApp'].forEach(id=>assert(ids.includes(id),`Required product control is missing: ${id}`));
 ['reference-data.js','data-enhancements.js','save-import.js','site.js','manifest.webmanifest'].forEach(file=>assert(html.includes(file),`index.html does not load ${file}`));
 const localReferences=[...html.matchAll(/(?:href|src)="([^"#]+)"/g)].map(match=>match[1]).filter(value=>!value.startsWith('http')&&!value.startsWith('mailto:'));
 [...new Set(localReferences)].forEach(file=>assert(fs.existsSync(path.resolve(file)),`HTML references missing local asset: ${file}`));
@@ -61,6 +62,7 @@ const css=fs.readFileSync('styles.css','utf8');
 assert((css.match(/\{/g)||[]).length===(css.match(/\}/g)||[]).length,'CSS braces are unbalanced');
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 assert(manifest.name&&manifest.icons?.length,'Web app manifest is incomplete');
+assert(/andrews-stardew-almanac-v6/.test(fs.readFileSync('service-worker.js','utf8')),'Service worker cache version was not advanced for the product update');
 
 if(failures.length){console.error(failures.map(message=>`- ${message}`).join('\n'));process.exit(1)}
 console.log(`Validated 46 characters, 72 fish, 79 bundle definitions, ${Object.values(data.collections).reduce((sum,items)=>sum+items.length,0)} collection entries, and ${mappedTargets.length}/${totalTargets} save-ID name matches.`);

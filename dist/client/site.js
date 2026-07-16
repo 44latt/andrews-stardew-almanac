@@ -1,6 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const STORAGE_KEY='almanacState';
+const PROFILE_KEY='almanacProfiles';
 const VIEW_IDS=['home','calendar','villagers','fish','bundles','crops','collections'];
 const SEASONS=['Spring','Summer','Fall','Winter'];
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -15,21 +16,33 @@ const fishKey=name=>`fish:${name}`;
 const collectionKey=(group,item)=>group==='collectionFish'?fishKey(itemName(item)):`collection:${group}:${itemName(item)}`;
 const bundleKey=(mode,bundle,index)=>`bundle:${mode}:${bundle.room}:${bundle.name}:${index}`;
 const activeBundleKey=bundle=>`${bundle.room}:${bundle.name}`;
+const profileStorageKey=id=>id==='default'?STORAGE_KEY:`${STORAGE_KEY}:${id}`;
+
+function loadProfileRegistry(){
+  try{
+    const parsed=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
+    if(parsed?.active&&parsed?.items?.[parsed.active])return parsed;
+  }catch(error){}
+  return{active:'default',items:{default:{id:'default',name:'My Farm'}}};
+}
+let profileRegistry=loadProfileRegistry();
+function saveProfileRegistry(){localStorage.setItem(PROFILE_KEY,JSON.stringify(profileRegistry))}
 
 function freshState(){
   return {
-    schema:3,checked:{},remixedActive:{},importedRooms:{},hearts:{},ownedSeeds:{},season:'Spring',day:1,weather:'Any',
+    schema:4,checked:{},remixedActive:{},importedRooms:{},hearts:{},ownedSeeds:{},pins:{},season:'Spring',day:1,weather:'Any',
     bundleMode:'standard',magicBait:false,lastSavedAt:null,lastBackupAt:null,lastSaveImportAt:null,
+    access:{communityCenter:true,desert:false,sewers:false,gingerIsland:false,greenhouse:false,movieTheater:false},
     cropSettings:{area:'Outdoors',season:'Spring',year:'1',day:1,horizon:'28',gold:5000,tiles:40,fertilizer:'0',quality:'1',tiller:false,agriculturist:false,paddyIrrigation:false,processing:'raw',artisan:false}
   };
 }
 
-function loadState(){
+function loadState(profileId=profileRegistry.active){
   try{
-    const parsed=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+    const parsed=JSON.parse(localStorage.getItem(profileStorageKey(profileId))||'{}');
     if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)) throw new Error('Invalid saved state');
     const base=freshState();
-    return {...base,...parsed,checked:{...(parsed.checked||{})},remixedActive:{...(parsed.remixedActive||{})},importedRooms:{...(parsed.importedRooms||{})},hearts:{...(parsed.hearts||{})},ownedSeeds:{...(parsed.ownedSeeds||{})},cropSettings:{...base.cropSettings,...(parsed.cropSettings||{})}};
+    return {...base,...parsed,checked:{...(parsed.checked||{})},remixedActive:{...(parsed.remixedActive||{})},importedRooms:{...(parsed.importedRooms||{})},hearts:{...(parsed.hearts||{})},ownedSeeds:{...(parsed.ownedSeeds||{})},pins:{...(parsed.pins||{})},access:{...base.access,...(parsed.access||{})},cropSettings:{...base.cropSettings,...(parsed.cropSettings||{})}};
   }catch(error){storageRecovered=true;return freshState()}
 }
 
@@ -39,7 +52,8 @@ function normalizeState(){
   state.day=Math.max(1,Math.min(28,Number(state.day)||1));
   if(!['Any','Sun','Rain'].includes(state.weather)) state.weather='Any';
   if(!['standard','remixed'].includes(state.bundleMode)) state.bundleMode='standard';
-  ['checked','remixedActive','importedRooms','hearts','ownedSeeds'].forEach(key=>{if(!state[key]||typeof state[key]!=='object'||Array.isArray(state[key]))state[key]={}});
+  ['checked','remixedActive','importedRooms','hearts','ownedSeeds','pins'].forEach(key=>{if(!state[key]||typeof state[key]!=='object'||Array.isArray(state[key]))state[key]={}});
+  state.access={...freshState().access,...(state.access||{})};
   state.magicBait=Boolean(state.magicBait);
 }
 normalizeState();
@@ -63,7 +77,7 @@ function migrateProgress(){
       else if(state.checked[legacyNamed]!==undefined) state.checked[current]=state.checked[legacyNamed];
     }
   }));
-  state.schema=3;
+  state.schema=4;
 }
 migrateProgress();
 
@@ -79,7 +93,7 @@ function toast(message){
 function saveState(showMessage=false){
   state.lastSavedAt=new Date().toISOString();
   try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+    localStorage.setItem(profileStorageKey(profileRegistry.active),JSON.stringify(state));
     if(showMessage) toast('Progress saved on this device');
   }catch(error){toast('Progress could not be saved on this device')}
   updateProgress();renderStorageStatus();
@@ -93,6 +107,7 @@ function showApp(view='home',focus=false){
   $$('.nav-link').forEach(button=>{
     const active=button.dataset.view===view;button.classList.toggle('active',active);
     if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    if(active)button.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'nearest',inline:'center'});
   });
   document.title=view==='home'?"Andrew's Stardew Almanac":`${view[0].toUpperCase()+view.slice(1)} · Andrew's Stardew Almanac`;
   window.scrollTo({top:0,behavior:reduceMotion.matches?'auto':'smooth'});
@@ -109,12 +124,39 @@ window.addEventListener('hashchange',()=>routeFromHash(true));
 if('IntersectionObserver'in window){new IntersectionObserver(entries=>entries.forEach(entry=>landingGate.classList.toggle('revealed',entry.isIntersecting)),{threshold:.3}).observe(landingGate)}else landingGate.classList.add('revealed');
 
 for(let day=1;day<=28;day++)$('#daySelect').add(new Option(day,day));
+function syncProfileControls(){
+  const select=$('#profileSelect');
+  select.innerHTML=Object.values(profileRegistry.items).map(profile=>`<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.name)}</option>`).join('');
+  select.value=profileRegistry.active;
+  $('#profileNameInput').value=profileRegistry.items[profileRegistry.active]?.name||'';
+}
+function syncAccessControls(){
+  $$('[data-access]').forEach(input=>{input.checked=Boolean(state.access[input.dataset.access])});
+  const greenhouseOption=$('#cropArea').querySelector('option[value="Greenhouse"]'),islandOption=$('#cropArea').querySelector('option[value="Ginger Island"]');
+  greenhouseOption.disabled=!state.access.greenhouse;islandOption.disabled=!state.access.gingerIsland;
+  if($('#cropArea').selectedOptions[0]?.disabled){state.cropSettings.area='Outdoors';$('#cropArea').value='Outdoors'}
+}
 function syncGlobalControls(){
   $('#seasonSelect').value=state.season;$('#daySelect').value=String(state.day);$('#weatherSelect').value=state.weather;$('#bundleMode').value=state.bundleMode;$('#magicBait').checked=state.magicBait;
 }
+syncProfileControls();
 syncGlobalControls();
 
-function conditionMatches(condition,{season='all',weather='all',region='all',magicBait=false}={}){
+function conditionAccessible(condition){
+  const location=condition.location||'';
+  if(condition.region==='Ginger Island'||/Ginger Island|Pirate Cove|Volcano/i.test(location)){
+    if(!state.access.gingerIsland&&/\//.test(location)&&/Ocean|Mines/i.test(location))return true;
+    return state.access.gingerIsland;
+  }
+  if(/Desert/i.test(location))return state.access.desert;
+  if(/Sewer|Mutant Bug/i.test(location)){
+    if(!state.access.sewers&&/\//.test(location)&&/Mountain|Mines|Secret Woods|Witch/i.test(location))return true;
+    return state.access.sewers;
+  }
+  return true;
+}
+function conditionMatches(condition,{season='all',weather='all',region='all',magicBait=false,respectAccess=true}={}){
+  if(respectAccess&&!conditionAccessible(condition))return false;
   const seasonMatch=season==='all'||condition.seasons.includes('All')||condition.seasons.includes(season);
   const weatherMatch=weather==='all'||weather==='Any'||condition.weather==='Any'||condition.weather===weather;
   const regionMatch=region==='all'||condition.region===region;
@@ -138,7 +180,8 @@ function currentChanged(){
 
 function dayInfo(season,day){
   const calendar=data.calendar[season]?.[day]||{};
-  return {events:calendar.events||[],birthdays:calendar.birthdays||[],fish:availableFish(season,state.weather)};
+  const events=(calendar.events||[]).filter(event=>!/Desert Festival/i.test(event)||state.access.desert);
+  return {events,birthdays:calendar.birthdays||[],fish:availableFish(season,state.weather)};
 }
 
 function renderDashboard(){
@@ -153,8 +196,36 @@ function renderDashboard(){
   $('#dayBrief').innerHTML=rows.map(row=>`<div class="brief-item"><span>${row[0]}</span><div><strong>${row[1]}</strong><p>${row[2]}</p></div></div>`).join('');
 }
 
+const pinId=(type,title)=>`${type}:${title}`;
+function pinButton(type,title,view,subtitle='',group=''){
+  const id=pinId(type,title),active=Boolean(state.pins[id]);
+  return`<button class="pin-button ${active?'active':''}" type="button" data-pin-toggle="${escapeHtml(id)}" data-pin-type="${escapeHtml(type)}" data-pin-title="${escapeHtml(title)}" data-pin-view="${escapeHtml(view)}" data-pin-subtitle="${escapeHtml(subtitle)}" data-pin-group="${escapeHtml(group)}" aria-label="${active?'Remove':'Add'} ${escapeHtml(title)} ${active?'from':'to'} farm plan" aria-pressed="${active}">${active?'★':'☆'}</button>`;
+}
+function pinAvailability(pin){
+  if(pin.type==='fish')return availableFish(state.season,state.weather).some(fish=>fish.name===pin.title)?'Available with today’s filters':'Not available with today’s filters';
+  if(pin.type==='crop')return ALL_CROPS.find(crop=>crop.name===pin.title)?.seasons.includes(state.season)?`Available in ${state.season}`:`Not an outdoor ${state.season} crop`;
+  if(pin.type==='bundle')return state.access.communityCenter?'Community Center goal':'Community Center is marked locked';
+  return pin.subtitle||'Pinned goal';
+}
+function renderPinnedGoals(){
+  const pins=Object.values(state.pins);
+  $('#pinnedCount').textContent=`${pins.length} ITEM${pins.length===1?'':'S'}`;
+  $('#pinnedGoals').innerHTML=pins.length?pins.map(pin=>`<article class="pinned-item"><button class="pinned-open" type="button" data-pin-open="${escapeHtml(pin.view)}" data-pin-query="${escapeHtml(pin.title)}" data-search-group="${escapeHtml(pin.group||'')}"><strong>${escapeHtml(pin.title)}</strong><span>${escapeHtml(pinAvailability(pin))}</span></button><button class="pin-remove" type="button" data-pin-remove="${escapeHtml(pin.id)}" aria-label="Remove ${escapeHtml(pin.title)} from farm plan">×</button></article>`).join(''):'<div class="priority-empty">Pin fish, villagers, bundles, crops, or collection entries to build a personal farm plan.</div>';
+}
+function normalizeBundleItem(item){return String(item).replace(/\([^)]*\)/g,'').replace(/^\d+\s+/,'').replace(/^(gold|silver|iridium) quality\s+/i,'').trim()}
+function unfinishedBundleItems(bundle){return bundle.items.filter((item,index)=>!state.checked[bundleKey(state.bundleMode,bundle,index)]).map(normalizeBundleItem)}
+function actionableBundleItems(bundle,availableNames){
+  if(!state.access.communityCenter||bundleDone(bundle)>=bundle.required)return[];
+  if(bundle.room==='Abandoned JojaMart'&&!state.access.movieTheater)return[];
+  const seasonal=bundle.name.match(/^(Spring|Summer|Fall|Winter)/)?.[1];
+  if(seasonal&&seasonal!==state.season)return[];
+  const unfinished=unfinishedBundleItems(bundle);
+  if(bundle.room==='Fish Tank')return unfinished.filter(item=>availableNames.has(item));
+  if(bundle.room==='Pantry')return unfinished.filter(item=>ALL_CROPS.some(crop=>item.toLowerCase().includes(crop.name.toLowerCase())&&crop.seasons.includes(state.season))||/Animal|Artisan/i.test(bundle.name));
+  return unfinished.slice(0,3);
+}
 function renderTodayPriorities(){
-  const info=dayInfo(state.season,state.day),priorities=[];
+  const info=dayInfo(state.season,state.day),priorities=[],availableNames=new Set(info.fish.map(fish=>fish.name));
   info.events.forEach(name=>priorities.push({icon:'◆',title:name,body:`Public event on ${state.season} ${state.day}.`}));
   info.birthdays.forEach(name=>{
     const villager=data.villagers.find(item=>item.name===name),gifts=villager?.loves?.slice(0,3).join(', ');
@@ -167,11 +238,15 @@ function renderTodayPriorities(){
   const cropBoost=Number(state.cropSettings.fertilizer)+(state.cropSettings.agriculturist?.1:0),deadlineGrowth=crop=>boostedGrowth(state.cropSettings.paddyIrrigation?(crop.name==='Unmilled Rice'?6:crop.name==='Taro Root'?7:crop.grow):crop.grow,cropBoost);
   const plantingDeadlines=ALL_CROPS.filter(crop=>crop.name!=='Tea Leaves'&&crop.seasons.includes(state.season)&&outdoorWindow(crop,state.season,state.day)===deadlineGrowth(crop)).map(crop=>crop.name).slice(0,6);
   if(plantingDeadlines.length)priorities.push({icon:'◇',title:'Last safe planting day',body:`With your saved growth settings: ${plantingDeadlines.join(', ')}.`});
-  activeBundles().filter(isBundleEnabled).filter(bundle=>bundleDone(bundle)<bundle.required).slice(0,3).forEach(bundle=>{
-    priorities.push({icon:'▣',title:bundle.name,body:`${bundle.required-bundleDone(bundle)} more slot${bundle.required-bundleDone(bundle)===1?'':'s'} needed in the ${bundle.room}.`});
+  activeBundles().filter(isBundleEnabled).forEach(bundle=>{
+    const available=actionableBundleItems(bundle,availableNames);if(!available.length)return;
+    priorities.push({icon:'▣',title:bundle.name,body:`Available now: ${available.slice(0,3).join(', ')}${available.length>3?'…':''}.`});
   });
-  $('#priorityCount').textContent=`${priorities.length} ITEM${priorities.length===1?'':'S'}`;
-  $('#todayPriorities').innerHTML=priorities.length?priorities.slice(0,10).map(item=>`<article class="priority-item"><span>${item.icon}</span><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p></div></article>`).join(''):'<div class="priority-empty">Nothing urgent is showing. Advance the day, change the weather, or enjoy an open-ended valley day.</div>';
+  const visible=priorities.slice(0,10);
+  $('#priorityCount').textContent=`${visible.length} ITEM${visible.length===1?'':'S'}`;
+  $('#todayPriorities').innerHTML=visible.length?visible.map(item=>`<article class="priority-item"><span>${item.icon}</span><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p></div></article>`).join(''):'<div class="priority-empty">Nothing urgent is showing for the locations you have unlocked. Advance the day, change the weather, or enjoy an open-ended valley day.</div>';
+  const future=state.access.communityCenter?activeBundles().filter(isBundleEnabled).filter(bundle=>bundleDone(bundle)<bundle.required).map(bundle=>({bundle,season:bundle.name.match(/^(Spring|Summer|Fall|Winter)/)?.[1]})).filter(item=>item.season&&item.season!==state.season).slice(0,6):[];
+  $('#futurePriorities').hidden=!future.length;$('#futurePriorityList').innerHTML=future.map(item=>`<span>${escapeHtml(item.season)} · ${escapeHtml(item.bundle.name)}</span>`).join('');
 }
 
 function renderDataPanel(){
@@ -215,7 +290,7 @@ function renderVillagers(){
     return group&&JSON.stringify(villager).toLowerCase().includes(query);
   }).sort((a,b)=>a.name.localeCompare(b.name));
   $('#villagerCount').textContent=`Showing ${villagers.length} of ${data.villagers.length} characters · ${giftableCount} accept gifts`;
-  $('#villagerGrid').innerHTML=villagers.map(v=>v.giftable===false?`<article class="panel villager-card npc-card"><h3>${v.name}</h3><div class="villager-meta"><span>${v.role}</span><span>NON-GIFTABLE NPC</span></div><p class="npc-note">This character is part of the valley, but does not accept gifts or have a friendship meter.</p></article>`:`<article class="panel villager-card"><h3>${v.name}</h3><div class="villager-meta"><span>${v.birthday}</span><span>${v.marriage?'MARRIAGE CANDIDATE':'TOWNSPERSON'}</span></div><div class="heart-control"><label for="hearts-${v.name.replace(/\W/g,'')}">Relationship progress<span class="heart-pips">${'♥'.repeat(Math.min(14,Number(state.hearts[v.name])||0))||'—'}</span></label><select id="hearts-${v.name.replace(/\W/g,'')}" data-hearts="${v.name}">${heartOptions(v)}</select></div><div class="gift-group loves"><strong>LOVES</strong><div class="gift-tags">${v.loves.map(item=>`<span>${item}</span>`).join('')}</div></div><div class="gift-group likes"><strong>USEFUL LIKES</strong><div class="gift-tags">${v.likes.map(item=>`<span>${item}</span>`).join('')}</div></div></article>`).join('')||'<p class="muted">No characters match those filters.</p>';
+  $('#villagerGrid').innerHTML=villagers.map(v=>v.giftable===false?`<article class="panel villager-card npc-card"><div class="card-title-row"><h3>${v.name}</h3>${pinButton('villager',v.name,'villagers',v.role)}</div><div class="villager-meta"><span>${v.role}</span><span>NON-GIFTABLE NPC</span></div><p class="npc-note">This character is part of the valley, but does not accept gifts or have a friendship meter.</p></article>`:`<article class="panel villager-card"><div class="card-title-row"><h3>${v.name}</h3>${pinButton('villager',v.name,'villagers',v.birthday)}</div><div class="villager-meta"><span>${v.birthday}</span><span>${v.marriage?'MARRIAGE CANDIDATE':'TOWNSPERSON'}</span></div><div class="heart-control"><label for="hearts-${v.name.replace(/\W/g,'')}">Relationship progress<span class="heart-pips">${'♥'.repeat(Math.min(14,Number(state.hearts[v.name])||0))||'—'}</span></label><select id="hearts-${v.name.replace(/\W/g,'')}" data-hearts="${v.name}">${heartOptions(v)}</select></div><div class="gift-group loves"><strong>LOVES</strong><div class="gift-tags">${v.loves.map(item=>`<span>${item}</span>`).join('')}</div></div><div class="gift-group likes"><strong>USEFUL LIKES</strong><div class="gift-tags">${v.likes.map(item=>`<span>${item}</span>`).join('')}</div></div></article>`).join('')||'<p class="muted">No characters match those filters.</p>';
 }
 $('#villagerSearch').addEventListener('input',renderVillagers);
 $$('[data-vfilter]').forEach(button=>button.addEventListener('click',()=>{
@@ -231,7 +306,7 @@ function renderFish(){
   const filters={season,weather,region,magicBait:state.magicBait};
   const fish=data.fish.map(item=>({item,conditions:matchingConditions(item,filters)})).filter(({item,conditions})=>conditions.length&&JSON.stringify(item).toLowerCase().includes(query)&&(!uncaught||!state.checked[fishKey(item.name)]));
   $('#fishCount').textContent=`Showing ${fish.length} of ${data.fish.length} collection entries${state.magicBait?' · Magic Bait active':''}`;
-  $('#fishTable').innerHTML=fish.map(({item,conditions})=>`<tr><td><input class="check" type="checkbox" aria-label="Mark ${item.name} caught" data-check="${fishKey(item.name)}" ${state.checked[fishKey(item.name)]?'checked':''}></td><td><strong>${item.name}</strong></td><td>${displayConditions(conditions,'season')}</td><td>${displayConditions(conditions,'time')}</td><td>${displayConditions(conditions,'weather')}</td><td>${displayConditions(conditions,'location')}</td></tr>`).join('')||'<tr><td colspan="6" class="empty-cell">No fish match those filters.</td></tr>';
+  $('#fishTable').innerHTML=fish.map(({item,conditions})=>`<tr><td><input class="check" type="checkbox" aria-label="Mark ${item.name} caught" data-check="${fishKey(item.name)}" ${state.checked[fishKey(item.name)]?'checked':''}></td><td><div class="table-title-row"><strong>${item.name}</strong>${pinButton('fish',item.name,'fish',item.location)}</div></td><td>${displayConditions(conditions,'season')}</td><td>${displayConditions(conditions,'time')}</td><td>${displayConditions(conditions,'weather')}</td><td>${displayConditions(conditions,'location')}</td></tr>`).join('')||'<tr><td colspan="6" class="empty-cell">No fish match those filters.</td></tr>';
 }
 ['fishSearch','fishSeason','fishWeather','fishRegion','uncaughtOnly'].forEach(id=>$('#'+id).addEventListener(id==='fishSearch'?'input':'change',renderFish));
 $('#magicBait').addEventListener('change',()=>{state.magicBait=$('#magicBait').checked;saveState();renderFish();renderDashboard();renderCalendar();renderTodayPriorities()});
@@ -252,7 +327,7 @@ function renderBundles(){
   $('#openRemixWizard').hidden=state.bundleMode!=='remixed';
   $('#bundleGrid').innerHTML=bundles.map(bundle=>{
     const enabled=isBundleEnabled(bundle),done=bundleDone(bundle),optional=bundle.required<bundle.items.length,imported=Boolean(state.importedRooms[bundle.room]);
-    return `<article class="panel bundle-card ${enabled?'':'bundle-disabled'}" data-bundle-card><header><div><span class="bundle-room">${bundle.room}</span><h3>${bundle.name}</h3>${optional?`<small class="bundle-requirement">Choose ${bundle.required} of ${bundle.items.length}</small>`:''}${imported?'<small class="bundle-imported">ROOM COMPLETION CONFIRMED BY SAVE</small>':''}</div><span class="bundle-progress">${Math.min(done,bundle.required)}/${bundle.required}</span></header>${state.bundleMode==='remixed'?`<label class="bundle-selector"><input type="checkbox" data-remixed-active="${activeBundleKey(bundle)}" ${enabled?'checked':''}> Track this bundle</label>`:''}${imported?'<p class="bundle-import-note">The save confirms this room is complete. Exact donated item choices remain unchecked unless you record them manually.</p>':''}<div class="bundle-items">${bundle.items.map((item,index)=>{const check=bundleKey(state.bundleMode,bundle,index),checked=Boolean(state.checked[check]);return `<label class="bundle-item ${checked?'done':''}"><input class="check" type="checkbox" data-check="${check}" ${checked?'checked':''} ${enabled?'':'disabled'}>${item}</label>`}).join('')}</div></article>`;
+    return `<article class="panel bundle-card ${enabled?'':'bundle-disabled'}" data-bundle-card><header><div><span class="bundle-room">${bundle.room}</span><h3>${bundle.name}</h3>${optional?`<small class="bundle-requirement">Choose ${bundle.required} of ${bundle.items.length}</small>`:''}${imported?'<small class="bundle-imported">ROOM COMPLETION CONFIRMED BY SAVE</small>':''}</div><div class="bundle-head-actions">${pinButton('bundle',bundle.name,'bundles',bundle.room)}<span class="bundle-progress">${Math.min(done,bundle.required)}/${bundle.required}</span></div></header>${state.bundleMode==='remixed'?`<label class="bundle-selector"><input type="checkbox" data-remixed-active="${activeBundleKey(bundle)}" ${enabled?'checked':''}> Track this bundle</label>`:''}${imported?'<p class="bundle-import-note">The save confirms this room is complete. Exact donated item choices remain unchecked unless you record them manually.</p>':''}<div class="bundle-items">${bundle.items.map((item,index)=>{const check=bundleKey(state.bundleMode,bundle,index),checked=Boolean(state.checked[check]);return `<label class="bundle-item ${checked?'done':''}"><input class="check" type="checkbox" data-check="${check}" ${checked?'checked':''} ${enabled?'':'disabled'}>${item}</label>`}).join('')}</div></article>`;
   }).join('')||'<p class="muted">No bundles match those filters.</p>';
 }
 $('#bundleMode').addEventListener('change',()=>{state.bundleMode=$('#bundleMode').value;$('#bundleFilter').value='all';saveState();renderBundles();renderTodayPriorities()});
@@ -296,6 +371,7 @@ function syncCropSettings(){
   const settings=state.cropSettings;$('#cropArea').value=settings.area;$('#cropSeason').value=settings.season;$('#cropYear').value=settings.year;$('#cropDay').value=settings.day;$('#cropHorizon').value=settings.horizon;$('#cropGold').value=settings.gold;$('#cropTiles').value=settings.tiles;$('#cropFertilizer').value=settings.fertilizer;$('#cropQuality').value=settings.quality;$('#tiller').checked=settings.tiller;$('#agriculturist').checked=settings.agriculturist;$('#paddyIrrigation').checked=settings.paddyIrrigation;$('#cropProcessing').value=settings.processing;$('#artisan').checked=settings.artisan;
 }
 syncCropSettings();
+syncAccessControls();
 
 function outdoorWindow(crop,season,day){
   let days=28-day,index=SEASONS.indexOf(season),checked=0;
@@ -314,6 +390,8 @@ function teaHarvests(currentAbsolute,growthWindow,area){
 }
 function availabilityWarning(crop,year,season,day){
   const access=data.cropAvailability[crop.name];if(!access)return'';
+  if(access.unlock==='Desert'&&!state.access.desert)return`Locked for this farm: ${access.source}.`;
+  if(access.unlock==='Ginger Island'&&!state.access.gingerIsland)return`Locked for this farm: ${access.source}.`;
   if(access.minYear&&year<access.minYear)return`Normally unavailable: ${access.source}.`;
   if(access.availableDay&&season===access.season){
     if(day<access.availableDay)return`Not sold until ${access.season} ${access.availableDay}: ${access.source}.`;
@@ -361,7 +439,7 @@ function calculateCrops(event){
     return{...crop,growth,growthWindow,harvests,seedCycles,plants,owned,totalUnits,plan,cost,profit,lastPlant:dateFromAbsolute(lastAbsolute),schedule:crop.name==='Tea Leaves'?'Harvests only on days 22–28 after maturity':area==='Outdoors'?`Latest start: ${dateFromAbsolute(lastAbsolute)}`:`First harvest: ${growth} days`,warning:availabilityWarning(crop,year,season,day)};
   }).sort((a,b)=>(b.harvests>0&&b.plants>0)-(a.harvests>0&&a.plants>0)||b.profit-a.profit||a.name.localeCompare(b.name));
   const heading=area==='Outdoors'?`${season.toUpperCase()} · DAY ${day}`:`${area.toUpperCase()} · ${horizon} DAYS`;
-  $('#cropResults').innerHTML=`<div class="panel-heading"><p>RESULTS</p><span>${heading}</span></div><p class="calculation-note">Single-harvest crops are replanted on harvest day when the horizon allows. The seed budget covers every planned planting. Growth boosts shorten initial growth but not regrowth; the paddy option applies only to Rice and Taro. Tea Bushes ignore growth boosts and produce only during their calendar harvest weeks. Quality and Tiller affect raw crops, while Artisan affects processed goods.</p>${rows.map(row=>`<article class="crop-result ${row.harvests&&row.plants?'':'too-late'}"><div><strong>${row.name}</strong><small>${row.seedLabel||`${row.seed}g seed`} · ${row.growth}-day first harvest${row.regrow?` · ${row.regrow}-day regrowth`:''} · ${row.yield} crop${row.yield===1?'':'s'} per harvest${row.note?` · ${row.note}`:''}</small>${row.warning?`<span class="crop-warning">${row.warning}</span>`:''}${row.seed===0?`<label class="seed-owned">Seeds already owned<input type="number" min="0" max="9999" value="${row.owned}" data-owned-seeds="${row.name}" aria-label="${row.name} seeds already owned"></label>`:''}</div><span>${row.plants} plants</span><span>${row.harvests} harvest${row.harvests===1?'':'s'}</span><span>${row.schedule}</span><span>${row.harvests&&row.plants?`${row.profit.toLocaleString()}g profit · ${row.plan.name}`:row.seed===0&&row.owned===0?'Enter owned seeds':'Too late in this horizon'}</span></article>`).join('')}`;
+  $('#cropResults').innerHTML=`<div class="panel-heading"><p>RESULTS</p><span>${heading}</span></div><p class="calculation-note">Single-harvest crops are replanted on harvest day when the horizon allows. The seed budget covers every planned planting. Growth boosts shorten initial growth but not regrowth; the paddy option applies only to Rice and Taro. Tea Bushes ignore growth boosts and produce only during their calendar harvest weeks. Quality and Tiller affect raw crops, while Artisan affects processed goods.</p>${rows.map(row=>`<article class="crop-result ${row.harvests&&row.plants?'':'too-late'}"><div><div class="card-title-row"><strong>${row.name}</strong>${pinButton('crop',row.name,'crops',row.seasons.join(', '))}</div><small>${row.seedLabel||`${row.seed}g seed`} · ${row.growth}-day first harvest${row.regrow?` · ${row.regrow}-day regrowth`:''} · ${row.yield} crop${row.yield===1?'':'s'} per harvest${row.note?` · ${row.note}`:''}</small>${row.warning?`<span class="crop-warning">${row.warning}</span>`:''}${row.seed===0?`<label class="seed-owned">Seeds already owned<input type="number" min="0" max="9999" value="${row.owned}" data-owned-seeds="${row.name}" aria-label="${row.name} seeds already owned"></label>`:''}</div><span>${row.plants} plants</span><span>${row.harvests} harvest${row.harvests===1?'':'s'}</span><span>${row.schedule}</span><span>${row.harvests&&row.plants?`${row.profit.toLocaleString()}g profit · ${row.plan.name}`:row.seed===0&&row.owned===0?'Enter owned seeds':'Too late in this horizon'}</span></article>`).join('')}`;
   saveState();
 }
 $('#cropForm').addEventListener('submit',calculateCrops);
@@ -375,13 +453,71 @@ function renderCollections(){
   $('#collectionRule').textContent=data.collectionRules[collection]||'';
   $('#collectionGrid').innerHTML=matches.map(item=>{
     const name=itemName(item),detail=typeof item==='object'?[item.group,item.detail].filter(Boolean).join(' · '):'',check=collectionKey(collection,item);
-    return`<label class="collection-item ${detail?'with-detail':''}"><input class="check" type="checkbox" data-check="${check}" ${state.checked[check]?'checked':''}><span><strong>${name}</strong>${detail?`<small>${detail}</small>`:''}</span></label>`;
+    return`<article class="collection-item ${detail?'with-detail':''}"><label><input class="check" type="checkbox" data-check="${check}" ${state.checked[check]?'checked':''}><span><strong>${name}</strong>${detail?`<small>${detail}</small>`:''}</span></label>${pinButton('collection',name,'collections',detail||collection,collection)}</article>`;
   }).join('')||'<p class="muted">No collection items match that search.</p>';
 }
 $('#collectionSearch').addEventListener('input',renderCollections);
 $$('[data-collection]').forEach(button=>button.addEventListener('click',()=>{
   $$('[data-collection]').forEach(item=>{item.classList.remove('active');item.setAttribute('aria-pressed','false')});button.classList.add('active');button.setAttribute('aria-pressed','true');collection=button.dataset.collection;$('#collectionSearch').value='';renderCollections();
 }));
+
+function globalSearchIndex(){
+  const entries=[];
+  data.villagers.filter(villager=>state.access.gingerIsland||!/Ginger Island|Island resident/i.test(villager.role||'')).forEach(villager=>entries.push({type:'villager',label:'Villager',title:villager.name,subtitle:villager.giftable===false?villager.role:`Loves: ${villager.loves.slice(0,4).join(', ')}`,terms:JSON.stringify(villager),view:'villagers'}));
+  data.fish.filter(fish=>fish.conditions.some(condition=>conditionAccessible(condition))).forEach(fish=>entries.push({type:'fish',label:'Fish',title:fish.name,subtitle:fish.conditions.filter(conditionAccessible).map(condition=>condition.location).slice(0,2).join(' · '),terms:JSON.stringify(fish.conditions.filter(conditionAccessible)),view:'fish'}));
+  if(state.access.communityCenter)activeBundles().filter(isBundleEnabled).filter(bundle=>bundle.room!=='Abandoned JojaMart'||state.access.movieTheater).forEach(bundle=>entries.push({type:'bundle',label:'Bundle',title:bundle.name,subtitle:bundle.room,terms:bundle.items.join(' '),view:'bundles',room:bundle.room}));
+  ALL_CROPS.filter(crop=>{
+    const access=data.cropAvailability[crop.name];
+    return !(access?.unlock==='Desert'&&!state.access.desert)&&!(access?.unlock==='Ginger Island'&&!state.access.gingerIsland);
+  }).forEach(crop=>entries.push({type:'crop',label:'Crop',title:crop.name,subtitle:`${crop.seasons.join(', ')||'Special'} · ${crop.grow} days`,terms:JSON.stringify(crop),view:'crops'}));
+  Object.entries(data.collections).forEach(([group,items])=>{
+    if(group==='journalScraps'&&!state.access.gingerIsland)return;
+    items.forEach(item=>entries.push({type:'collection',label:'Collection',title:itemName(item),subtitle:typeof item==='object'?(item.detail||item.group||group):group,terms:JSON.stringify(item),view:'collections',group}));
+  });
+  Object.entries(data.calendar).forEach(([season,days])=>Object.entries(days).forEach(([day,info])=>{
+    (info.events||[]).filter(event=>!/Desert Festival/i.test(event)||state.access.desert).forEach(event=>entries.push({type:'calendar',label:'Event',title:event,subtitle:`${season} ${day}`,view:'calendar',season}));
+    (info.birthdays||[]).forEach(name=>entries.push({type:'calendar',label:'Birthday',title:`${name}'s birthday`,subtitle:`${season} ${day}`,view:'calendar',season}));
+  }));
+  return entries;
+}
+function renderGlobalSearch(){
+  const query=$('#globalSearchInput').value.trim().toLowerCase(),results=$('#globalSearchResults');
+  if(!query){results.innerHTML='<div class="search-empty">Start typing to search the entire almanac.</div>';return}
+  const matches=globalSearchIndex().map(entry=>({...entry,haystack:`${entry.title} ${entry.subtitle} ${entry.label} ${entry.terms||''}`.toLowerCase()})).filter(entry=>entry.haystack.includes(query)).sort((a,b)=>a.title.toLowerCase()===query?-1:b.title.toLowerCase()===query?1:a.title.localeCompare(b.title)).slice(0,36);
+  results.innerHTML=matches.length?matches.map(entry=>`<article class="global-search-result"><button class="search-result-open" type="button" data-search-open="${escapeHtml(entry.view)}" data-search-query="${escapeHtml(entry.title.replace(/'s birthday$/,''))}" data-search-group="${escapeHtml(entry.group||'')}" data-search-room="${escapeHtml(entry.room||'')}" data-search-season="${escapeHtml(entry.season||'')}"><span>${escapeHtml(entry.label)}</span><strong>${escapeHtml(entry.title)}</strong><small>${escapeHtml(entry.subtitle)}</small></button>${pinButton(entry.type,entry.title,entry.view,entry.subtitle,entry.group||'')}</article>`).join(''):'<div class="search-empty">No accessible almanac entries match that search.</div>';
+}
+function openGlobalSearch(){
+  const dialog=$('#globalSearchDialog');if(!dialog.open)dialog.showModal();$('#globalSearchInput').value='';renderGlobalSearch();requestAnimationFrame(()=>$('#globalSearchInput').focus());
+}
+$('#openGlobalSearch').addEventListener('click',openGlobalSearch);
+$('#globalSearchInput').addEventListener('input',renderGlobalSearch);
+$('#globalSearchInput').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('#globalSearchResults').querySelector('.search-result-open')?.click()}});
+document.addEventListener('keydown',event=>{
+  const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
+  if((event.key==='/'&&!typing)||(event.key.toLowerCase()==='k'&&(event.ctrlKey||event.metaKey))){event.preventDefault();openGlobalSearch()}
+});
+function openSearchDestination(button){
+  const view=button.dataset.searchOpen||button.dataset.pinOpen,query=button.dataset.searchQuery||button.dataset.pinQuery||'';
+  if(view==='villagers'){$('#villagerSearch').value=query;renderVillagers()}
+  if(view==='fish'){$('#fishSearch').value=query;$('#fishSeason').value='all';$('#fishWeather').value='all';$('#fishRegion').value='all';renderFish()}
+  if(view==='bundles'){if(button.dataset.searchRoom)$('#bundleRoom').value=button.dataset.searchRoom;$('#bundleFilter').value='all';renderBundles()}
+  if(view==='collections'){
+    const group=button.dataset.searchGroup;if(group&&data.collections[group]){collection=group;$$('[data-collection]').forEach(item=>{const active=item.dataset.collection===group;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active))})}
+    $('#collectionSearch').value=query;renderCollections();
+  }
+  if(view==='calendar'&&button.dataset.searchSeason){$('#calendarSeason').value=button.dataset.searchSeason;renderCalendar()}
+  if($('#globalSearchDialog').open)$('#globalSearchDialog').close();navigate(view);
+}
+document.addEventListener('click',event=>{
+  const pin=event.target.closest('[data-pin-toggle]');
+  if(pin){
+    const id=pin.dataset.pinToggle;if(state.pins[id])delete state.pins[id];else state.pins[id]={id,type:pin.dataset.pinType,title:pin.dataset.pinTitle,view:pin.dataset.pinView,subtitle:pin.dataset.pinSubtitle};
+    if(state.pins[id])state.pins[id].group=pin.dataset.pinGroup||'';
+    saveState();renderPinnedGoals();renderVillagers();renderFish();renderBundles();renderCollections();calculateCrops();if($('#globalSearchDialog').open)renderGlobalSearch();toast(state.pins[id]?'Added to farm plan':'Removed from farm plan');return;
+  }
+  const remove=event.target.closest('[data-pin-remove]');if(remove){delete state.pins[remove.dataset.pinRemove];saveState();renderPinnedGoals();renderAll();return}
+  const destination=event.target.closest('[data-search-open],[data-pin-open]');if(destination)openSearchDestination(destination);
+});
 
 function updateProgress(){
   const collectionKeys=new Set(data.fish.map(fish=>fishKey(fish.name)));
@@ -420,23 +556,49 @@ async function renderStorageStatus(){
   $('#storageStatus').innerHTML=badges.join('');
 }
 
+function activateProfile(id){
+  if(!profileRegistry.items[id]||id===profileRegistry.active)return;
+  saveState();profileRegistry.active=id;saveProfileRegistry();state=loadState(id);normalizeState();migrateProgress();syncSeasonBrand();syncProfileControls();syncGlobalControls();syncCropSettings();syncAccessControls();renderAll();toast(`${profileRegistry.items[id].name} opened`);
+}
+$('#profileSelect').addEventListener('change',event=>activateProfile(event.target.value));
+$('#openSettings').addEventListener('click',()=>{syncProfileControls();syncAccessControls();$('#settingsDialog').showModal()});
+$('#createProfile').addEventListener('click',()=>{
+  const name=$('#profileNameInput').value.trim()||'New Farm',id=`farm-${Date.now().toString(36)}`;
+  profileRegistry.items[id]={id,name};profileRegistry.active=id;saveProfileRegistry();state=freshState();localStorage.setItem(profileStorageKey(id),JSON.stringify(state));syncSeasonBrand();syncProfileControls();syncGlobalControls();syncCropSettings();syncAccessControls();renderAll();toast(`${name} created`);
+});
+$('#profileNameInput').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('#createProfile').click()}});
+$('#renameProfile').addEventListener('click',()=>{
+  const name=$('#profileNameInput').value.trim();if(!name){toast('Enter a farm name first');return}
+  profileRegistry.items[profileRegistry.active].name=name;saveProfileRegistry();syncProfileControls();toast('Farm renamed');
+});
+$('#deleteProfile').addEventListener('click',()=>{
+  const ids=Object.keys(profileRegistry.items);if(ids.length===1){toast('Keep at least one farm profile');return}
+  const current=profileRegistry.items[profileRegistry.active];if(!confirm(`Delete ${current.name} and all of its browser-saved tracker progress?`))return;
+  localStorage.removeItem(profileStorageKey(current.id));delete profileRegistry.items[current.id];profileRegistry.active=Object.keys(profileRegistry.items)[0];saveProfileRegistry();state=loadState();normalizeState();migrateProgress();syncSeasonBrand();syncProfileControls();syncGlobalControls();syncCropSettings();syncAccessControls();renderAll();toast(`${current.name} deleted`);
+});
+$$('[data-access]').forEach(input=>input.addEventListener('change',()=>{
+  state.access[input.dataset.access]=input.checked;syncAccessControls();saveState();renderAll();renderGlobalSearch();
+}));
 $('#resetProgress').addEventListener('click',()=>{
-  if(confirm('Reset all saved progress, relationships, seed quantities, remixed setup, and current-day settings on this device?')){state=freshState();normalizeState();syncSeasonBrand();syncGlobalControls();syncCropSettings();saveState();renderAll();toast('Progress reset')}
+  const name=profileRegistry.items[profileRegistry.active].name;
+  if(confirm(`Erase all tracker progress, relationships, pins, bundle setup, and planner settings for ${name}? This cannot be undone unless you exported a backup.`)){
+    const access={...state.access};state=freshState();state.access=access;normalizeState();syncSeasonBrand();syncGlobalControls();syncCropSettings();syncAccessControls();saveState();renderAll();$('#settingsDialog').close();toast(`${name} progress erased`);
+  }
 });
 
 $('#exportProgress').addEventListener('click',()=>{
   state.lastBackupAt=new Date().toISOString();saveState();
-  const payload={product:"Andrew's Stardew Almanac",version:3,exportedAt:state.lastBackupAt,state},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),link=document.createElement('a');
-  link.href=URL.createObjectURL(blob);link.download=`andrews-stardew-almanac-${new Date().toISOString().slice(0,10)}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);toast('Portable backup exported');
+  const profileName=profileRegistry.items[profileRegistry.active].name,payload={product:"Andrew's Stardew Almanac",version:4,profile:profileName,exportedAt:state.lastBackupAt,state},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);link.download=`andrews-stardew-almanac-${profileName.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'farm'}-${new Date().toISOString().slice(0,10)}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);toast('Portable backup exported');
 });
 $('#importProgress').addEventListener('click',()=>$('#importFile').click());
 $('#importFile').addEventListener('change',async event=>{
   const file=event.target.files?.[0];if(!file)return;
   try{
     const parsed=JSON.parse(await file.text()),incoming=parsed.state||parsed;if(!incoming||typeof incoming!=='object'||!incoming.checked||typeof incoming.checked!=='object')throw new Error('Invalid backup');
-    if(!confirm('Replace the progress currently saved on this device with this backup?'))return;
-    const base=freshState();state={...base,...incoming,checked:{...incoming.checked},remixedActive:{...(incoming.remixedActive||{})},importedRooms:{...(incoming.importedRooms||{})},hearts:{...(incoming.hearts||{})},ownedSeeds:{...(incoming.ownedSeeds||{})},cropSettings:{...base.cropSettings,...(incoming.cropSettings||{})}};
-    normalizeState();migrateProgress();syncSeasonBrand();syncGlobalControls();syncCropSettings();saveState();renderAll();toast('Backup imported');
+    if(!confirm(`Replace the progress in ${profileRegistry.items[profileRegistry.active].name} with this backup?`))return;
+    const base=freshState();state={...base,...incoming,checked:{...incoming.checked},remixedActive:{...(incoming.remixedActive||{})},importedRooms:{...(incoming.importedRooms||{})},hearts:{...(incoming.hearts||{})},ownedSeeds:{...(incoming.ownedSeeds||{})},pins:{...(incoming.pins||{})},access:{...base.access,...(incoming.access||{})},cropSettings:{...base.cropSettings,...(incoming.cropSettings||{})}};
+    normalizeState();migrateProgress();syncSeasonBrand();syncGlobalControls();syncCropSettings();syncAccessControls();saveState();renderAll();toast('Backup imported');
   }catch(error){toast('That file is not a valid Almanac backup')}finally{event.target.value=''}
 });
 
@@ -473,11 +635,21 @@ $('#applySaveImport').addEventListener('click',event=>{
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('#installApp').hidden=false});
 $('#installApp').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#installApp').hidden=true});
 window.addEventListener('appinstalled',()=>toast('Almanac installed for offline use'));
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+function showUpdateNotice(){$('#updateNotice').hidden=false}
+$('#refreshApp').addEventListener('click',()=>location.reload());
+if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+  const hadController=Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.register('service-worker.js').then(registration=>{
+    registration.addEventListener('updatefound',()=>{
+      const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='activated'&&hadController)showUpdateNotice()});
+    });
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)showUpdateNotice()});
+}
 
-function renderAll(){renderDashboard();renderCalendar();renderVillagers();renderFish();renderBundles();renderCollections();renderTodayPriorities();renderDataPanel();calculateCrops();updateProgress();renderStorageStatus()}
+function renderAll(){renderDashboard();renderCalendar();renderVillagers();renderFish();renderBundles();renderCollections();renderTodayPriorities();renderPinnedGoals();renderDataPanel();calculateCrops();updateProgress();renderStorageStatus()}
 function initializeBrandMotion(){
-  const selector='#home .hero,#home .dashboard-grid > .panel,#home .priority-panel,#home .backup-panel,#home .data-panel,.view > .section-head,.view > .data-note,.view > .filter-row,.view > .chip-row,.view > .collection-tabs,.view > .calendar-grid,.view > .table-wrap,.view > .bundle-grid,.view > .planner-grid,.view > .collection-grid,.view > .card-grid,.view > .detail-panel',targets=$$(selector);
+  const selector='#home .hero,#home .dashboard-grid > .panel,#home .priority-panel,#home .pinned-panel,#home .backup-panel,#home .data-panel,.view > .section-head,.view > .data-note,.view > .filter-row,.view > .chip-row,.view > .collection-tabs,.view > .calendar-grid,.view > .table-wrap,.view > .bundle-grid,.view > .planner-grid,.view > .collection-grid,.view > .card-grid,.view > .detail-panel',targets=$$(selector);
   if(reduceMotion.matches||!('IntersectionObserver'in window)){targets.forEach(item=>item.classList.add('is-visible'));return}
   const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target)}}),{threshold:.08,rootMargin:'0px 0px -24px'});
   targets.forEach((item,index)=>{item.classList.add('brand-reveal');item.style.setProperty('--reveal-delay',`${Math.min(index%4,3)*45}ms`);revealObserver.observe(item)});

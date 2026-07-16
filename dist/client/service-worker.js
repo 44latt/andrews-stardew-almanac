@@ -1,4 +1,4 @@
-const CACHE_NAME='andrews-stardew-almanac-v5';
+const CACHE_NAME='andrews-stardew-almanac-v6';
 const CORE=[
   './','./index.html','./styles.css','./app.js','./reference-data.js','./data-enhancements.js','./save-import.js','./site.js','./manifest.webmanifest',
   './brand/brand-tokens.css','./brand/favicon-64.png','./brand/logo-mark-illustrated-512.png','./brand/logo-mark-illustrated.png','./brand/logo-primary-illustrated-dark.png','./brand/social-card.png',

@@ -19,9 +19,13 @@ For installable offline use, serve it over HTTPS or from `localhost`. Browser se
 - Seasonal and special-crop profitability planner with regrowth, multi-season crops, growth boosts, paddy irrigation, seed limits, quality, professions, and Keg/Jar options
 - Collection checklists for shipped items, fish, artifacts, minerals, cooking, achievements, Letters, Secret Notes, Journal Scraps, and Stardrops
 - A unified **Still needed today** list for events, birthdays, available uncaught fish, and active bundles
+- Progression-aware recommendations for the Community Center, Desert, Sewers, Ginger Island, Greenhouse, and Movie Theater
+- Global search across villagers, gifts, fish, bundles, crops, calendar entries, and collections (`/` or `Ctrl+K`)
+- Multiple on-device farm profiles with separate progress, settings, remixed bundles, and planner data
+- Pinned goals that build a personal farm plan on Home
 - Private, in-browser Stardew save import for confirmed shipping, fishing, museum, cooking, achievement, note, friendship, and completed-room progress
 - Bookmarkable pages, browser Back/Forward navigation, protected local storage where supported, and portable import/export backups
-- Installable offline web app support
+- Installable offline web app support with an in-app update notification
 - Responsive desktop and mobile layouts
 - Integrated retro-modern brand system with seasonal wayfinding, restrained motion, and reduced-motion support
 

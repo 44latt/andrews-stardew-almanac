@@ -53,11 +53,13 @@
             <h1>ANDREW'S <span>STARDEW ALMANAC</span></h1>
           </div>
         </div>
-        <div class="header-tools" aria-label="Current day controls">
+        <div class="header-tools" aria-label="Farm and current day controls">
+          <label class="profile-control"><span>Farm</span><select id="profileSelect" aria-label="Active farm profile"></select></label>
           <label><span>Season</span><select id="seasonSelect"><option>Spring</option><option>Summer</option><option>Fall</option><option>Winter</option></select></label>
           <label><span>Day</span><select id="daySelect"></select></label>
           <label><span>Weather</span><select id="weatherSelect"><option value="Any">Any</option><option value="Sun">Sunny</option><option value="Rain">Rainy</option></select></label>
-          <button class="outline-button compact" id="resetProgress" type="button">Reset</button>
+          <button class="outline-button compact utility-button" id="openGlobalSearch" type="button" aria-haspopup="dialog">Search <span aria-hidden="true">/</span></button>
+          <button class="outline-button compact utility-button" id="openSettings" type="button" aria-haspopup="dialog">Settings</button>
         </div>
       </header>
 
@@ -110,6 +112,12 @@
         <section class="panel priority-panel" aria-labelledby="priorityTitle">
           <div class="panel-heading"><div><p class="kicker">STILL NEEDED TODAY</p><h3 id="priorityTitle">Your next useful stops</h3></div><span id="priorityCount">0 ITEMS</span></div>
           <div class="priority-grid" id="todayPriorities" aria-live="polite"></div>
+          <div class="future-priorities" id="futurePriorities" hidden><strong>COMING LATER</strong><div id="futurePriorityList"></div></div>
+        </section>
+
+        <section class="panel pinned-panel" aria-labelledby="pinnedTitle">
+          <div class="panel-heading"><div><p class="kicker">PINNED GOALS</p><h3 id="pinnedTitle">My farm plan</h3></div><span id="pinnedCount">0 ITEMS</span></div>
+          <div class="pinned-grid" id="pinnedGoals" aria-live="polite"></div>
         </section>
 
         <section class="panel backup-panel" aria-labelledby="backupTitle">
@@ -202,6 +210,20 @@
   <dialog class="almanac-dialog wide-dialog" id="remixWizard" aria-labelledby="remixWizardTitle">
     <form method="dialog"><div class="dialog-head"><div><p class="kicker">REMIXED BUNDLE SETUP</p><h2 id="remixWizardTitle">Match your save</h2></div><button class="dialog-close" value="cancel" aria-label="Close remixed bundle setup">×</button></div><p class="muted">Select the bundle cards visible in your Community Center. Room targets help catch accidental over-selection.</p><div id="remixWizardRooms" class="wizard-rooms"></div><div class="dialog-actions"><button class="outline-button" value="cancel">Cancel</button><button class="primary-button" id="saveRemixSetup" value="default">Save bundle setup</button></div></form>
   </dialog>
+
+  <dialog class="almanac-dialog search-dialog" id="globalSearchDialog" aria-labelledby="globalSearchTitle">
+    <form method="dialog"><div class="dialog-head"><div><p class="kicker">GLOBAL ALMANAC SEARCH</p><h2 id="globalSearchTitle">Find anything in the valley</h2></div><button class="dialog-close" value="cancel" aria-label="Close global search">×</button></div><label class="global-search-label"><span class="visually-hidden">Search villagers, gifts, fish, bundles, crops, calendar entries, and collections</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Search villagers, gifts, fish, bundles, crops…"></label><p class="search-help">Press <kbd>/</kbd> anywhere to open search. Results respect the access settings for this farm.</p><div class="global-search-results" id="globalSearchResults" aria-live="polite"></div></form>
+  </dialog>
+
+  <dialog class="almanac-dialog settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+    <form method="dialog"><div class="dialog-head"><div><p class="kicker">FARM & TRACKER SETTINGS</p><h2 id="settingsTitle">Personalize this farm</h2></div><button class="dialog-close" value="cancel" aria-label="Close settings">×</button></div>
+      <section class="settings-section" aria-labelledby="profilesTitle"><div><h3 id="profilesTitle">Farm profiles</h3><p class="muted">Each profile keeps separate progress, dates, pins, bundles, and planner settings in this browser.</p></div><div class="profile-manager"><label><span class="field-label">Profile name</span><input id="profileNameInput" maxlength="40" placeholder="Meadowlands Farm"></label><div class="settings-actions"><button class="primary-button" id="createProfile" type="button">Create farm</button><button class="outline-button" id="renameProfile" type="button">Rename current</button><button class="outline-button" id="deleteProfile" type="button">Delete current</button></div></div></section>
+      <section class="settings-section" aria-labelledby="accessTitle"><div><h3 id="accessTitle">Unlocked locations</h3><p class="muted">Recommendations and global search will hide content your current save cannot reach yet.</p></div><div class="access-grid"><label class="setting-toggle"><input type="checkbox" data-access="communityCenter"><span>Community Center</span></label><label class="setting-toggle"><input type="checkbox" data-access="desert"><span>Calico Desert</span></label><label class="setting-toggle"><input type="checkbox" data-access="sewers"><span>Sewers</span></label><label class="setting-toggle"><input type="checkbox" data-access="gingerIsland"><span>Ginger Island</span></label><label class="setting-toggle"><input type="checkbox" data-access="greenhouse"><span>Greenhouse</span></label><label class="setting-toggle"><input type="checkbox" data-access="movieTheater"><span>Abandoned JojaMart / Movie Theater</span></label></div></section>
+      <section class="settings-section danger-section" aria-labelledby="dangerTitle"><div><h3 id="dangerTitle">Reset this farm</h3><p class="muted">Erases tracker progress only for the selected farm profile. Other profiles and exported backups are not affected.</p></div><button class="danger-button" id="resetProgress" type="button">Erase this farm’s tracker progress</button></section>
+    </form>
+  </dialog>
+
+  <div class="update-notice" id="updateNotice" hidden><div><strong>New almanac edition available</strong><span>Refresh to use the latest data and features.</span></div><button class="primary-button" id="refreshApp" type="button">Refresh</button></div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
