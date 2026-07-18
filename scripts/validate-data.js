@@ -4,7 +4,7 @@ const vm=require('vm');
 
 const context={};
 vm.createContext(context);
-['app.js','reference-data.js','data-enhancements.js'].forEach(file=>vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file}));
+['app.js','reference-data.js','data-enhancements.js','gift-tastes.js'].forEach(file=>vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file}));
 vm.runInContext('this.almanacData=data',context);
 const data=context.almanacData;
 const failures=[];
@@ -14,6 +14,18 @@ const duplicateNames=items=>{const seen=new Set(),duplicates=new Set();names(ite
 
 assert(data.meta.gameVersion==='1.6.15','Exact game baseline must be 1.6.15');
 assert(data.villagers.length===46,`Expected 46 characters; found ${data.villagers.length}`);
+const giftableVillagers=data.villagers.filter(villager=>villager.giftable!==false);
+assert(giftableVillagers.length===34,`Expected 34 giftable characters; found ${giftableVillagers.length}`);
+assert(Object.keys(data.giftTastes||{}).length===34,`Expected 34 complete gift-taste records; found ${Object.keys(data.giftTastes||{}).length}`);
+assert(data.universalGiftTastes?.loves?.length>0,'Universal loves are missing');
+assert(data.universalGiftTastes?.likes?.length>0,'Universal likes are missing');
+assert(![...data.universalGiftTastes.loves,...data.universalGiftTastes.likes].some(item=>item.startsWith('Unresolved gift ')),'Universal gift tastes contain unresolved tokens');
+giftableVillagers.forEach(villager=>{
+  assert(villager.giftTasteComplete,`${villager.name} is missing the comprehensive gift-taste marker`);
+  assert(villager.loves.length>0,`${villager.name} has no personal loves`);
+  assert(villager.likes.length>0,`${villager.name} has no personal likes`);
+  assert(![...villager.loves,...villager.likes,...villager.giftExclusions].some(item=>item.startsWith('Unresolved gift ')),`${villager.name} has unresolved gift tokens`);
+});
 assert(data.fish.length===72,`Expected 72 fish collection entries; found ${data.fish.length}`);
 assert(data.bundleSets.standard.filter(bundle=>bundle.room!=='Abandoned JojaMart').length===30,'Expected 30 standard Community Center bundles');
 assert(data.bundleSets.standard.length===31,'Expected 30 Community Center bundles plus The Missing Bundle');
@@ -55,14 +67,14 @@ const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(match=>match[1]);
 const idDuplicates=ids.filter((id,index)=>ids.indexOf(id)!==index);
 assert(!idDuplicates.length,`HTML contains duplicate IDs: ${[...new Set(idDuplicates)].join(', ')}`);
 ['profileSelect','openGlobalSearch','openSettings','pinnedGoals','globalSearchDialog','globalSearchInput','globalSearchResults','settingsDialog','resetProgress','updateNotice','refreshApp'].forEach(id=>assert(ids.includes(id),`Required product control is missing: ${id}`));
-['reference-data.js','data-enhancements.js','save-import.js','site.js','manifest.webmanifest'].forEach(file=>assert(html.includes(file),`index.html does not load ${file}`));
+['reference-data.js','data-enhancements.js','gift-tastes.js','save-import.js','site.js','manifest.webmanifest'].forEach(file=>assert(html.includes(file),`index.html does not load ${file}`));
 const localReferences=[...html.matchAll(/(?:href|src)="([^"#]+)"/g)].map(match=>match[1]).filter(value=>!value.startsWith('http')&&!value.startsWith('mailto:'));
 [...new Set(localReferences)].forEach(file=>assert(fs.existsSync(path.resolve(file)),`HTML references missing local asset: ${file}`));
 const css=fs.readFileSync('styles.css','utf8');
 assert((css.match(/\{/g)||[]).length===(css.match(/\}/g)||[]).length,'CSS braces are unbalanced');
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 assert(manifest.name&&manifest.icons?.length,'Web app manifest is incomplete');
-assert(/andrews-stardew-almanac-v7/.test(fs.readFileSync('service-worker.js','utf8')),'Service worker cache version was not advanced for the product update');
+assert(/andrews-stardew-almanac-v8/.test(fs.readFileSync('service-worker.js','utf8')),'Service worker cache version was not advanced for the product update');
 
 if(failures.length){console.error(failures.map(message=>`- ${message}`).join('\n'));process.exit(1)}
 console.log(`Validated 46 characters, 72 fish, 79 bundle definitions, ${Object.values(data.collections).reduce((sum,items)=>sum+items.length,0)} collection entries, and ${mappedTargets.length}/${totalTargets} save-ID name matches.`);

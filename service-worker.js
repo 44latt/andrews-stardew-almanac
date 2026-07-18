@@ -1,6 +1,6 @@
-const CACHE_NAME='andrews-stardew-almanac-v7';
+const CACHE_NAME='andrews-stardew-almanac-v8';
 const CORE=[
-  './','./index.html','./styles.css','./app.js','./reference-data.js','./data-enhancements.js','./save-import.js','./site.js','./manifest.webmanifest',
+  './','./index.html','./styles.css','./app.js','./reference-data.js','./data-enhancements.js','./gift-tastes.js','./save-import.js','./site.js','./manifest.webmanifest',
   './brand/brand-tokens.css','./brand/favicon-64.png','./brand/logo-mark-illustrated-512.png','./brand/logo-mark-illustrated.png','./brand/logo-primary-illustrated-dark.png','./brand/social-card.png',
   './brand/fonts/IBMPlexMono-Regular.ttf','./brand/fonts/IBMPlexMono-SemiBold.ttf','./brand/fonts/PressStart2P-Regular.ttf'
 ];

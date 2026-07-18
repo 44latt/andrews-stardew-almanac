@@ -142,7 +142,8 @@
       <section class="view" id="villagers" aria-labelledby="villagersTitle">
         <div class="section-head"><div><p class="kicker">SOCIAL DATABASE</p><h2 id="villagersTitle">Villager gift guide</h2><p class="result-count" id="villagerCount" aria-live="polite"></p></div><label class="search-label"><span class="field-label">Search characters and gifts</span><input id="villagerSearch" class="search" type="search" placeholder="Search villager or gift…"></label></div>
         <div class="chip-row" aria-label="Villager filters"><button class="chip active" data-vfilter="all" type="button">All characters</button><button class="chip" data-vfilter="marriage" type="button">Marriage candidates</button><button class="chip" data-vfilter="townspeople" type="button">Townspeople</button><button class="chip" data-vfilter="easy" type="button">Easy gifts</button><button class="chip" data-vfilter="nongiftable" type="button">Non-giftable NPCs</button></div>
-        <p class="data-note">Loved gifts are complete. “Useful likes” are exact, easy-to-reference examples rather than every universally liked item.</p>
+        <p class="data-note">Every personal love and like is listed from Stardew Valley 1.6.15 gift-taste data. Universal gift groups apply in addition; open a villager’s exclusions before relying on a universal gift.</p>
+        <div class="panel universal-gift-panel" id="universalGiftGuide"></div>
         <div class="card-grid" id="villagerGrid"></div>
       </section>
 
@@ -229,6 +230,7 @@
   <script src="app.js"></script>
   <script src="reference-data.js"></script>
   <script src="data-enhancements.js"></script>
+  <script src="gift-tastes.js"></script>
   <script src="save-import.js"></script>
   <script src="site.js"></script>
 </body>

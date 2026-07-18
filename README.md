@@ -13,7 +13,7 @@ For installable offline use, serve it over HTTPS or from `localhost`. Browser se
 - Minimal scroll-to-enter introduction
 - Home page with horizontal navigation and current-day overview
 - Complete fixed-event and birthday calendar, with save-specific event guidance
-- Full villager and giftable-character reference
+- Full villager reference with comprehensive Stardew Valley 1.6.15 personal loves, likes, universal gift rules, and character-specific exceptions
 - Complete Stardew Valley 1.6.15 fish tracker with location-specific season rules and Magic Bait behavior
 - Standard Community Center tracking plus a setup wizard for the exact bundles in a remixed save
 - Seasonal and special-crop profitability planner with regrowth, multi-season crops, growth boosts, paddy irrigation, seed limits, quality, professions, and Keg/Jar options

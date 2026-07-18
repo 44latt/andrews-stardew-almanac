@@ -5,7 +5,7 @@ const root=process.cwd();
 const dist=path.join(root,'dist');
 const client=path.join(dist,'client');
 const server=path.join(dist,'server');
-const files=['index.html','styles.css','app.js','reference-data.js','data-enhancements.js','save-import.js','site.js','manifest.webmanifest','service-worker.js'];
+const files=['index.html','styles.css','app.js','reference-data.js','data-enhancements.js','gift-tastes.js','save-import.js','site.js','manifest.webmanifest','service-worker.js'];
 
 fs.rmSync(dist,{recursive:true,force:true});
 fs.mkdirSync(client,{recursive:true});
