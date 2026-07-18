@@ -111,6 +111,13 @@ function showApp(view='home',focus=false){
   });
   document.title=view==='home'?"Andrew's Stardew Almanac":`${view[0].toUpperCase()+view.slice(1)} · Andrew's Stardew Almanac`;
   window.scrollTo({top:0,behavior:reduceMotion.matches?'auto':'smooth'});
+  requestAnimationFrame(()=>{
+    const activeView=$('#'+view);
+    activeView?.querySelectorAll('.brand-reveal').forEach(item=>{
+      const bounds=item.getBoundingClientRect();
+      if((bounds.top<window.innerHeight*.96&&bounds.bottom>0)||bounds.height>window.innerHeight*1.25)item.classList.add('is-visible');
+    });
+  });
   if(focus)$('#mainContent').focus({preventScroll:true});
 }
 function navigate(view){if(!VIEW_IDS.includes(view))view='home';if(location.hash.slice(1)===view)showApp(view,true);else location.hash=view}
@@ -315,7 +322,7 @@ function renderFish(){
   const filters={season,weather,region,magicBait:state.magicBait};
   const fish=data.fish.map(item=>({item,conditions:matchingConditions(item,filters)})).filter(({item,conditions})=>conditions.length&&JSON.stringify(item).toLowerCase().includes(query)&&(!uncaught||!state.checked[fishKey(item.name)]));
   $('#fishCount').textContent=`Showing ${fish.length} of ${data.fish.length} collection entries${state.magicBait?' · Magic Bait active':''}`;
-  $('#fishTable').innerHTML=fish.map(({item,conditions})=>`<tr><td><input class="check" type="checkbox" aria-label="Mark ${item.name} caught" data-check="${fishKey(item.name)}" ${state.checked[fishKey(item.name)]?'checked':''}></td><td><div class="table-title-row"><strong>${item.name}</strong>${pinButton('fish',item.name,'fish',item.location)}</div></td><td>${displayConditions(conditions,'season')}</td><td>${displayConditions(conditions,'time')}</td><td>${displayConditions(conditions,'weather')}</td><td>${displayConditions(conditions,'location')}</td></tr>`).join('')||'<tr><td colspan="6" class="empty-cell">No fish match those filters.</td></tr>';
+  $('#fishTable').innerHTML=fish.map(({item,conditions})=>`<tr><td data-label="Caught"><input class="check" type="checkbox" aria-label="Mark ${item.name} caught" data-check="${fishKey(item.name)}" ${state.checked[fishKey(item.name)]?'checked':''}></td><td data-label="Fish"><div class="table-title-row"><strong>${item.name}</strong>${pinButton('fish',item.name,'fish',item.location)}</div></td><td data-label="Season">${displayConditions(conditions,'season')}</td><td data-label="Time">${displayConditions(conditions,'time')}</td><td data-label="Weather">${displayConditions(conditions,'weather')}</td><td data-label="Location">${displayConditions(conditions,'location')}</td></tr>`).join('')||'<tr><td colspan="6" class="empty-cell">No fish match those filters.</td></tr>';
 }
 ['fishSearch','fishSeason','fishWeather','fishRegion','uncaughtOnly'].forEach(id=>$('#'+id).addEventListener(id==='fishSearch'?'input':'change',renderFish));
 $('#magicBait').addEventListener('change',()=>{state.magicBait=$('#magicBait').checked;saveState();renderFish();renderDashboard();renderCalendar();renderTodayPriorities()});
@@ -660,7 +667,7 @@ function renderAll(){renderDashboard();renderCalendar();renderUniversalGiftGuide
 function initializeBrandMotion(){
   const selector='#home .hero,#home .dashboard-grid > .panel,#home .priority-panel,#home .pinned-panel,#home .backup-panel,#home .data-panel,.view > .section-head,.view > .data-note,.view > .universal-gift-panel,.view > .filter-row,.view > .chip-row,.view > .collection-tabs,.view > .calendar-grid,.view > .table-wrap,.view > .bundle-grid,.view > .planner-grid,.view > .collection-grid,.view > .card-grid,.view > .detail-panel',targets=$$(selector);
   if(reduceMotion.matches||!('IntersectionObserver'in window)){targets.forEach(item=>item.classList.add('is-visible'));return}
-  const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target)}}),{threshold:.08,rootMargin:'0px 0px -24px'});
+  const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target)}}),{threshold:0,rootMargin:'0px 0px -24px'});
   targets.forEach((item,index)=>{item.classList.add('brand-reveal');item.style.setProperty('--reveal-delay',`${Math.min(index%4,3)*45}ms`);revealObserver.observe(item)});
 }
 
