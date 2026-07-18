@@ -62,7 +62,7 @@ const css=fs.readFileSync('styles.css','utf8');
 assert((css.match(/\{/g)||[]).length===(css.match(/\}/g)||[]).length,'CSS braces are unbalanced');
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 assert(manifest.name&&manifest.icons?.length,'Web app manifest is incomplete');
-assert(/andrews-stardew-almanac-v6/.test(fs.readFileSync('service-worker.js','utf8')),'Service worker cache version was not advanced for the product update');
+assert(/andrews-stardew-almanac-v7/.test(fs.readFileSync('service-worker.js','utf8')),'Service worker cache version was not advanced for the product update');
 
 if(failures.length){console.error(failures.map(message=>`- ${message}`).join('\n'));process.exit(1)}
 console.log(`Validated 46 characters, 72 fish, 79 bundle definitions, ${Object.values(data.collections).reduce((sum,items)=>sum+items.length,0)} collection entries, and ${mappedTargets.length}/${totalTargets} save-ID name matches.`);
